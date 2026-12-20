@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>一夜韩江 · 潮州古城漫游</title>
+<meta name="description" content="踏上广济桥，走进牌坊街，分一巡工夫茶，拼一朵嵌瓷花。收藏五枚潮州印，点亮你的韩江之夜。">
+<meta name="theme-color" content="#102933">
+<link rel="icon" href="seal.svg" type="image/svg+xml">
+<link rel="preload" href="art/river.webp" as="image">
+<link rel="preload" href="brush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="city.css">
+</head>
+<body>
+<main id="app" data-mode="home">
+  <div id="view"><div id="vista"></div><div id="wash"></div></div>
+  <div id="world" hidden></div>
+  <canvas id="air" aria-hidden="true"></canvas>
+  <header>
+   <button id="brand" aria-label="返回首页" data-act="home"><svg width="54" height="45" viewBox="0 0 68 54" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="34" cy="18" r="15" fill="currentColor" opacity=".23" stroke="none"/><path d="M19 16A15 15 0 0139 4M42 6Q47 9 49 16M5 42h58M2 47q9 -3 17 0t16 0t16 0t15 0M15 52q7 -2 14 0t14 0t12 0M1 34h66M4 39V28m6 11v-8m48 8v-8m6 8V28M18 39V23h32v16M24 39V24m20 15V24M13 19q7 3 16-5q5 2 10 0q9 8 16 5q-4 6-21 5t-21-5ZM21 10q5 3 13-5q8 8 13 5q-3 5-13 5t-13-5ZM34 1v5M29 31h10m-10 3h10"/></svg><span>潮州古城<small>CHAOZHOU</small></span></button>
+   <nav>
+    <button data-act="map" class="navLabel"><i data-icon="map"></i><span>游览图</span></button>
+    <button data-act="book" class="navLabel"><i data-icon="book"></i><span>集印册</span><b id="counter"></b></button>
+    <button data-act="sound" class="circle" aria-label="开启声音"><i data-icon="mute"></i></button>
+    <button data-act="full" class="circle" aria-label="全屏"><i data-icon="full"></i></button>
+   </nav>
+  </header>
+  <section id="home">
+    <div class="cover">
+      <div class="over"><span></span> 沉 浸 式 古 城 漫 游 <span></span></div>
+      <h1 aria-label="一夜韩江"><em>一</em><em>夜</em><em>韩</em><em>江</em><b>潮<br>州</b></h1>
+      <p>过一座桥，赴一城烟火。</p>
+      <button class="primary" data-act="enter"><i data-icon="lamp"></i><span>入城漫游</span></button>
+      <button class="minor" data-act="tour">画卷游览</button>
+    </div>
+    <footer>
+     <div class="slides"><strong id="slideNo">01</strong><div id="dots"></div><span>06</span></div>
+     <button id="viewName" data-act="tour"></button>
+    </footer>
+  </section>
+  <section id="walk" hidden>
+    <div id="markers"></div>
+    <div id="directions"></div>
+    <button data-act="map" id="compass" aria-label="打开游览图"><canvas width="240" height="240"></canvas></button>
+    <div id="pad"><div></div></div>
+    <div id="walkAction"></div>
+    <button id="auto" data-act="auto"><i data-icon="walk"></i><span>自动寻路</span></button>
+  </section>
+  <section id="spot" hidden></section>
+  <div id="toast" role="status"></div>
+  <div id="curtain" hidden>入城中</div>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<noscript>请启用 JavaScript 开始游览。</noscript>
+<script src="sound.js"></script>
+<script src="craft.js"></script>
+<script src="game.js"></script>
+</body></html>
