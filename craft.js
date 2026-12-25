@@ -8,19 +8,57 @@ function craft(kind,done){
  <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#dae5d5"/><stop offset=".5" stop-color="#fffae7"/><stop offset="1" stop-color="#83a6ac"/></linearGradient>
  <radialGradient id="pink"><stop stop-color="#ffc4b6"/><stop offset=".85" stop-color="#ea8283"/><stop offset="1" stop-color="#b8515c"/></radialGradient>
  <linearGradient id="jade" x2="1" y2="1"><stop stop-color="#224e58"/><stop offset="1" stop-color="#0b2b37"/></linearGradient></defs>${items}</svg>`
- const option=(id,label,cl='')=>`<button class="${cl}" data-pick="${id}">${label}</button>`
+ const option=(id,label,cl='',disabled=false)=>`<button class="${cl}" data-pick="${id}"${disabled?' disabled':''}>${label}</button>`
  const tap=(id,label)=>`tabindex="0" role="button" aria-label="${label}" data-pick="${id}"`
  const label=(x,y,txt,size=17,color='#ffdf9d')=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${size}">${txt}</text>`
  const finish=text=>{end=true;msg.textContent=text;pause(done,1120)}
- let pick
- play.onclick=e=>{let b=e.target.closest('[data-pick]');if(b&&!end){Music.unlock();pick(b.dataset.pick)}}
+ let pick,stage
+ if(window.craftStage&&['tea','drum','mosaic','cake','river'].includes(kind)){
+  try{stage=window.craftStage(play,kind);play.insertAdjacentHTML('beforeend','<div id="demoButtons"></div>')}catch{play.innerHTML=''}
+ }
+ play.onclick=e=>{let b=e.target.closest('[data-pick]');if(b&&!b.disabled&&!end){Music.unlock();pick(b.dataset.pick)}}
  play.onkeydown=e=>{if(e.target.matches('[role=button]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!end)pick(e.target.dataset.pick)}}
  function paint(str){let id=document.activeElement?.dataset.pick;play.innerHTML=str;if(id)play.querySelector('[data-pick="'+id+'"]')?.focus({preventScroll:true})}
  if(kind==='river'){
   tip.textContent='让三组梭船都沿着金线靠拢，接成一条过江的路。'
   note.textContent='用三组六船演示开合原理，实际调度更复杂。'
   let offsets=[2,-1,1],sel=0
+  play.classList.add('boatGame')
+  let drag=null,skipClick=false
+  const boatGroup=target=>target.closest('[data-pick="0"],[data-pick="1"],[data-pick="2"]')
+  play.onpointerdown=e=>{
+   if(drag||e.button!==0||end)return
+   skipClick=false
+   const group=boatGroup(e.target)
+   if(!group)return
+   drag={group:+group.dataset.pick,y:e.clientY,pointer:e.pointerId}
+   group.setPointerCapture(e.pointerId)
+  }
+  play.onpointercancel=e=>{if(drag?.pointer===e.pointerId)drag=null}
+  play.onpointerup=e=>{
+   if(drag?.pointer!==e.pointerId||end)return
+   const distance=e.clientY-drag.y
+   const selected=drag.group
+   drag=null
+   if(Math.abs(distance)<=19)return
+   skipClick=true
+   sel=selected
+   Music.unlock()
+   pick(distance>0?'down':'up')
+  }
+  play.onclick=e=>{
+   if(skipClick&&e.detail){skipClick=false;return}
+   const key=e.target.closest('[data-pick]')?.dataset.pick
+   if(key!=null&&!end){Music.unlock();pick(key)}
+  }
   function show(){
+   if(stage){
+    stage.act(offsets,sel)
+    if(!$('#demoButtons button'))$('#demoButtons').innerHTML='<div class="actions moveBoat">'+option('up','往上移')+option('next','换组')+option('down','往下移')+'</div>'
+    $('#demoButtons [data-pick=next]').textContent='换组 · '+'甲乙丙'[sel]
+    msg.textContent='已对齐 '+offsets.filter(n=>!n).length+' / 3　·　可按住船组上下拖动'
+    return
+   }
    paint(board(480,204,`<rect width="480" height="204" rx="8" fill="url(#jade)"/>
    ${range(38,i=>`<path d="M${i*113%457} ${7+i*37%192}q6 -3 12 0t12 0" fill="none" stroke="#7ab2ae77"/>`)}
    <path d="M0 100H480" stroke="#ffe798" stroke-width="3" stroke-dasharray="5 3"/>
@@ -32,7 +70,7 @@ function craft(kind,done){
     ${range(16,n=>`<path d="M${8*n+4} -10v20" stroke="#5d3a2d66"/>`)}
     <circle cx="66" cy="0" r="14" fill="${o?'#922e20':'#286554'}" stroke="#fff4c8"/>${label(66,6,'甲乙丙'[i],16)}
    </g>`).join('')}`)+`<div class="actions">${option('up','往上移')}${option('next','换组 · '+'甲乙丙'[sel])}${option('down','往下移')}</div>`)
-   msg.textContent='已对齐 '+offsets.filter(n=>!n).length+' / 3　·　点船组选中'
+   msg.textContent='已对齐 '+offsets.filter(n=>!n).length+' / 3　·　可按住船组上下拖动'
   }
   pick=id=>{
    if(id==='next')sel=(sel+1)%3
@@ -40,7 +78,7 @@ function craft(kind,done){
     offsets[sel]=Math.max(-2,Math.min(2,offsets[sel]+(id==='up'?-1:1)))
     if(!offsets[sel]){let j=offsets.findIndex(x=>x);if(j>=0)sel=j}
    }else sel=+id
-   Music.hit('tap');show()
+   Music.hit(id==='up'||id==='down'?'wake':'tap');show()
    if(!offsets.some(Boolean))finish('十八只梭船合拢，桥通了！')
   }
   show()
@@ -50,7 +88,7 @@ function craft(kind,done){
   tip.textContent='壶嘴放低，轮流点三只杯。每杯分两次，茶汤才均匀。'
   note.textContent='工夫茶艺节选 · 低洒茶汤与分茶'
   function show(){
-   paint(board(440,245,`<ellipse cx="220" cy="121" rx="204" ry="115" fill="#21454a" stroke="url(#gold)" stroke-width="4"/>
+   if(!stage)paint(board(440,245,`<ellipse cx="220" cy="121" rx="204" ry="115" fill="#21454a" stroke="url(#gold)" stroke-width="4"/>
     <ellipse cx="220" cy="121" rx="195" ry="107" fill="none" stroke="#c5a26877"/>
     ${cups.map((n,i)=>`<g transform="translate(${[116,220,324][i]} ${[149,74,149][i]})" ${tap(i,'茶杯'+(i+1)+' 已分'+n+'次')}>
     <ellipse rx="60" ry="53" cy="7" fill="#0a252a8c"/>
@@ -65,7 +103,7 @@ function craft(kind,done){
   pick=id=>{
    let i=+id
    if(cups[i]>Math.min(...cups)){msg.textContent='这杯有了，先照顾还没分到的杯子。';return}
-   cups[i]++;Music.hit('tea');touched.add(i)
+   cups[i]++;Music.hit('tea');stage?.act(i,cups);touched.add(i)
    if(cups.every(n=>n===2)){drop=true;tip.textContent='壶底的几滴茶更浓，再给每只杯点上一滴。'}
    show()
    if(cups.every(n=>n===3))finish('三杯一样浓。来，食茶！')
@@ -79,6 +117,13 @@ function craft(kind,done){
   note.textContent='嵌瓷节选 · 将剪好的瓷片按纹样镶嵌'
   const mark=i=>['●','◆','▲'][i]
   function show(){
+   let palette='<div class="actions mosaicPalette">'+names.map((n,i)=>option('c'+i,mark(i)+' '+n,sel===i?'selected':'')).join('')+'</div>'
+   if(stage){
+    if(!$('#demoButtons button'))$('#demoButtons').innerHTML=palette
+    document.querySelectorAll('#demoButtons button').forEach((b,i)=>{b.classList.toggle('selected',i===sel);b.setAttribute('aria-pressed',i===sel?'true':'false')})
+    msg.textContent='手中是'+names[sel]+'瓷片　·　'+filled.size+' / 8'
+    return
+   }
    paint(board(340,276,`<g transform="translate(170 138)">
    <circle r="135" fill="#082832" stroke="url(#gold)" stroke-width="3"/>
    ${range(32,n=>`<path fill="#548981" d="M-2 -131L-8 -115L4 -121Z" transform="rotate(${n*11.25})"/>`)}
@@ -91,9 +136,10 @@ function craft(kind,done){
   }
   pick=id=>{
    if(id.startsWith('c'))sel=+id[1]
+   else if(filled.has(+id)){msg.textContent='这瓣已嵌好，再挑一瓣。';return}
    else if(petals[id]!==sel){msg.textContent='这里还缺一片'+names[petals[id]]+'。';return}
-   else filled.add(+id)
-   Music.hit('tap');show()
+   else {filled.add(+id);stage?.act(+id,filled)}
+   Music.hit(id.startsWith('c')?'tap':'china');show()
    if(filled.size===8)finish('瓷花开了，把晚霞也留在屋脊上。')
   }
   show()
@@ -101,9 +147,18 @@ function craft(kind,done){
  if(kind==='cake'){
   let progress=0,steps=['压入粿印','包入糯米馅','蒸熟','捏出粿皮','轻磕脱模'],order=[3,1,0,4,2]
   const hints=['先把粉团捏成能装馅的小碗。','粿皮捏好了，趁软包上馅，收好口。','把包好的粉团压进木模，边角也要压实。','把粿印翻过来，借一点巧劲。','垫上粿叶，最后上笼。']
+  const recipe=()=>'<div class="actions recipe">'+steps.map((step,i)=>option(i,step,'',order.indexOf(i)<progress)).join('')+'</div>'
   const peach='M0 -92Q-16 -55 -57 -39C-130 0 -69 102 0 70C69 102 130 0 57 -39Q16 -55 0 -92Z'
   function show(){
    tip.textContent=hints[progress]||'揭盖，出笼！'
+   if(stage){
+    stage.act(progress)
+    if(!$('#demoButtons .recipe'))$('#demoButtons').innerHTML=recipe()
+    document.querySelectorAll('#demoButtons .recipe button').forEach((b,i)=>{b.disabled=order.indexOf(i)<progress})
+    msg.textContent=progress?'已完成 '+progress+' / 5　·　'+steps[order[progress-1]]:'选出第一步'
+    note.textContent=progress===3?'按实边角，木模里的纹样才会留下。':'红桃粿 · 米皮裹馅，粿印成形'
+    return
+   }
    paint(board(400,218,`<g transform="translate(200 112)">
    <ellipse rx="184" ry="103" fill="#16413c" stroke="#5f8873"/>
    ${range(12,i=>`<path d="M${i*24-144} -55l28 110" stroke="#9bc48a2b" stroke-width="2"/>`)}
@@ -111,10 +166,10 @@ function craft(kind,done){
    ${progress<3?`<ellipse rx="${progress?93:68}" ry="68" fill="url(#pink)"/>${progress?'<ellipse rx="73" ry="52" fill="#c97069"/>':''}
    ${progress===2?range(165,i=>`<ellipse cx="${Math.sin(i*9)*Math.sqrt(i)*5}" cy="${Math.cos(i*9)*Math.sqrt(i)*3.5}" rx="6" ry="4" fill="${['#fae0ad','#cd9258','#be723f','#ebc690','#815331'][i%5]}"/>`):''}`:
    `<path d="${peach}" fill="url(#pink)" stroke="#f9b497" stroke-width="2"/><path d="${peach}" transform="scale(.83)" fill="none" stroke="#c5615f" stroke-width="5" stroke-dasharray="4 3"/><circle r="42" cy="6" fill="none" stroke="#c3615f" stroke-width="4"/>${label(0,27,'寿',54,'#bf5559')}`}
-   ${progress===5?range(3,i=>`<path d="M${i*55-60} -45q-15 -20 0 -35t0 -26" fill="none" stroke="#ffffffa6" stroke-width="6"/>`):''}</g>`)+`<div class="actions">${steps.map((n,i)=>order.indexOf(i)<progress?'':option(i,n)).join('')}</div>`)
+   ${progress===5?range(3,i=>`<path d="M${i*55-60} -45q-15 -20 0 -35t0 -26" fill="none" stroke="#ffffffa6" stroke-width="6"/>`):''}</g>`)+recipe())
    msg.textContent=progress?'已完成 · '+order.slice(0,progress).map(i=>steps[i]).join(' · '):'选出第一步'
   }
-  pick=id=>{if(+id!==order[progress]){msg.textContent='先别急。'+hints[progress];return}progress++;Music.hit(progress===4?0:'tap');show();if(progress===5)finish('一枚红桃粿，趁热尝。')}
+  pick=id=>{if(+id!==order[progress]){msg.textContent='先别急。'+hints[progress];return}progress++;Music.hit(progress===4?'knock':progress===5?'steam':'tap');show();if(progress===5)finish('一枚红桃粿，趁热尝。')}
   show()
  }
  if(kind==='drum'){
@@ -122,6 +177,11 @@ function craft(kind,done){
   tip.textContent='听一遍，照着亮起的顺序接奏六声。记不住也可以看谱跟敲。'
   note.textContent='原创练习句 · 可按数字键 1、2、3 演奏'
   function show(shine=-1){
+   if(stage){
+    if(shine!==-1)stage.act(line[shine])
+    $('#demoButtons').innerHTML='<div class="beats">'+line.map((n,i)=>'<span class="'+(i===shine?'beat':i<p?'past':'')+'">'+words[n]+'</span>').join('')+'</div><div class="actions">'+option('hear',busy?'正在示范':'听一遍')+option('audio',Music.on?'关闭声音':'开启声音')+'</div>'
+    return
+   }
    paint(board(450,196,`<g transform="translate(0 28)">${line.map((n,i)=>`<circle cx="${50+i*70}" r="23" fill="${shine===i?'#f2c173':i<p?'#9a3929':'#082932'}" stroke="#cba56d"/>${label(50+i*70,7,words[n],20,shine===i?'#462d23':'#fff2ce')}`).join('')}</g>
     ${words.map((word,i)=>`<g transform="translate(${75+i*150} 118)" ${tap(i,word)}>
      <circle r="59" fill="${i?'url(#gold)':'#a63f2a'}" stroke="${line[shine]===i?'#fff':'#d9ab6c'}" stroke-width="${line[shine]===i?7:2}"/>
@@ -137,7 +197,7 @@ function craft(kind,done){
     line.forEach((n,i)=>pause(()=>{Music.hit(n);show(i)},i*515))
     pause(()=>{busy=false;show();msg.textContent='轮到你了，从鼓开始。'},line.length*515);return
    }
-   Music.hit(+id)
+   Music.hit(+id);stage?.act(+id)
    if(+id!==line[p]){msg.textContent='接下来敲“'+words[line[p]]+'”，从这里接上就好。';return}
    p++;show(p-1);msg.textContent='接上了 '+p+' / 6'
    if(p===line.length)finish('最后一声锣，巷子里都是回音。')
@@ -146,5 +206,8 @@ function craft(kind,done){
   window.addEventListener('keydown',onkey);play.cleanup=()=>window.removeEventListener('keydown',onkey)
   show();msg.textContent='鼓 · 鼓 · 锣 · 鼓 · 钹 · 锣'
  }
- return ()=>{timers.forEach(clearTimeout);play.cleanup?.();play.onclick=play.onkeydown=null}
+ return ()=>{
+  stage?.remove();timers.forEach(clearTimeout);play.cleanup?.()
+  play.onclick=play.onkeydown=play.onpointerdown=play.onpointerup=play.onpointercancel=null
+ }
 }
