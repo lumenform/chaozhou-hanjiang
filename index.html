@@ -652,10 +652,10 @@ button[data-act=shops] i{color:#f8cc85}
  .strip .actions button{min-height:36px;font-size:14px;padding:8px 12px}
 }
 </style>
-<script src="cast-1.js"></script>
-<script src="cast-2.js"></script>
-<script src="cast-3.js"></script>
-<script src="cast-4.js"></script><meta name="hanjiang-preview" content="en-zh-1"><style>#language{font:600 13px/1 system-ui,sans-serif;letter-spacing:.055em;flex:none;color:var(--paper)}
+
+
+
+<meta name="hanjiang-preview" content="en-zh-1"><style>#language{font:600 13px/1 system-ui,sans-serif;letter-spacing:.055em;flex:none;color:var(--paper)}
 #locale-title{display:none}
 #brand>span{flex-shrink:0}
 html[lang=en]{--song:"Segoe UI",Arial,"Microsoft YaHei",sans-serif}
@@ -924,137 +924,14 @@ html[lang=en] #rubbingPin[data-en-label]::after{content:attr(data-en-label);font
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
 <noscript>请启用 JavaScript 开始游览。</noscript>
-<script src="sound.js"></script>
-<script src="craft.js"></script>
-<script src="neighbors.js"></script>
-<script src="rubbing.js"></script>
-<script src="shophouse.js"></script>
-<script src="game-bundle.js"></script>
-<script src="locale-ui.js"></script>
-<script id="immersion-v2-script">
-(()=>{
-  const app=document.getElementById('app'),walk=document.getElementById('walk'),spot=document.getElementById('spot')
-  if(!app||!walk||!spot||document.getElementById('immersionFX'))return
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
-  const fxCanvas=document.createElement('canvas'),fx=fxCanvas.getContext('2d')
-  fxCanvas.id='immersionFX';app.append(fxCanvas)
-  const hud=document.createElement('div');hud.id='immersionHUD';hud.innerHTML='<div class="immersionKicker"></div><div class="immersionRule"></div><div class="immersionLocation"></div><div class="immersionTime"></div>';app.append(hud)
-  const eventBox=document.createElement('div');eventBox.id='immersionEvent';eventBox.innerHTML='<div class="immersionEventTitle"></div><div class="immersionEventSub"></div>';app.append(eventBox)
-  const lantern=document.createElement('div');lantern.id='immersionLantern';app.append(lantern)
-  const curtain=document.createElement('div');curtain.id='immersionCurtain';app.append(curtain)
-  const kicker=hud.querySelector('.immersionKicker'),locationText=hud.querySelector('.immersionLocation'),timeText=hud.querySelector('.immersionTime')
-  const eventTitle=eventBox.querySelector('.immersionEventTitle'),eventSub=eventBox.querySelector('.immersionEventSub')
-  let width=0,height=0,last=0,lastHud=0,clock=0,sceneStarted=0,lastMode='',eventIndex=0,nextEventAt=9,eventTimer=0,pointerX=.5,pointerY=.58,vignette=null,safeMode=false,slowFrames=0
-  const ripples=[]
-  const seed=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)}
-  const particles=Array.from({length:96},(_,i)=>({
-    x:seed(i+1),y:.05+seed(i+41)*.9,z:.15+seed(i+81)*.85,size:.35+seed(i+121)*1.8,
-    speed:.008+seed(i+161)*.042,drift:.18+seed(i+201)*.9,phase:seed(i+241)*6.28,warm:i%9===0||i%13===0
-  }))
-  const events=[
-    {zh:'桥下传来一声橹响',en:'A scull knocks softly below the bridge'},
-    {zh:'茶摊收起最后一只杯',en:'The tea stall sets down its last cup'},
-    {zh:'风把牌坊街的灯影吹开',en:'Wind loosens the lantern reflections'},
-    {zh:'江面留住一线月光',en:'The river keeps a line of moonlight'},
-    {zh:'远处有人叫卖，声音被夜色接住',en:'A vendor calls, and the night carries it away'},
-    {zh:'檐角的灯笼轻轻晃了一下',en:'A lantern under the eaves sways once'}
-  ]
-  function english(){return document.documentElement.lang?.toLowerCase().startsWith('en')}
-  function resize(){width=innerWidth;height=innerHeight;const scale=innerWidth<700?.72:.62;fxCanvas.width=Math.max(1,Math.floor(width*scale));fxCanvas.height=Math.max(1,Math.floor(height*scale));fx.setTransform(scale,0,0,scale,0,0);vignette=fx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.22,width*.5,height*.48,Math.max(width,height)*.72);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(.58,'rgba(2,12,18,.025)');vignette.addColorStop(1,'rgba(1,8,13,.24)')}
-  function drawLantern(x,y,s,a){
-    const glow=fx.createRadialGradient(x,y,0,x,y,54*s);glow.addColorStop(0,'rgba(255,228,160,'+(.34*a)+')');glow.addColorStop(.22,'rgba(255,159,54,'+(.16*a)+')');glow.addColorStop(1,'rgba(255,118,30,0)')
-    fx.fillStyle=glow;fx.beginPath();fx.arc(x,y,54*s,0,Math.PI*2);fx.fill()
-    fx.globalAlpha=.68*a;fx.fillStyle='#ffc56d';fx.beginPath();fx.ellipse(x,y,4*s,7*s,0,0,Math.PI*2);fx.fill();fx.globalAlpha=1
-  }
-  function drawHome(t){
-    fx.save();fx.globalCompositeOperation='screen'
-    const lamps=[[.84,.31,1.12],[.76,.47,.68],[.64,.57,.48],[.92,.62,.46],[.47,.82,.32]]
-    for(const [x,y,s] of lamps)drawLantern(x*width,y*height,s,.35+.16*Math.sin(t*.0012+x*8))
-    for(const p of particles.slice(0,30)){const x=(p.x+.012*Math.sin(t*.00018+p.phase))%1,y=(p.y-(t*.00002*p.speed*18)%1+1)%1;fx.globalAlpha=.11+.09*Math.sin(t*.001+p.phase);fx.fillStyle=p.warm?'#ffd88a':'#b8e9dc';fx.beginPath();fx.arc(x*width,y*height,p.size,0,Math.PI*2);fx.fill()}
-    fx.restore()
-  }
-  function drawMotes(t,dt,intensity,boat){
-    fx.save();fx.globalCompositeOperation='screen'
-    for(const p of particles){
-      p.y-=p.speed*dt*.001*intensity;p.x+=Math.sin(t*.00013*p.drift+p.phase)*dt*.000016*p.drift
-      if(p.y<.04){p.y=.97;p.x=seed((p.phase+clock++)*19.3)}
-      if(p.x<-.05)p.x=1.05;if(p.x>1.05)p.x=-.05
-      const depth=.38+.62*p.z,flicker=.35+.32*Math.sin(t*.0015+p.phase),a=flicker*(p.warm?.75:.34)*intensity*depth
-      fx.globalAlpha=a;fx.fillStyle=p.warm?'#ffd88a':'#a8e2d3';fx.shadowColor=p.warm?'#ffac4c':'#72d6c5';fx.shadowBlur=p.warm?10:5
-      fx.beginPath();fx.arc(p.x*width,p.y*height,p.size*(.75+flicker*.3),0,Math.PI*2);fx.fill()
-    }
-    fx.restore()
-    drawFog(t,boat)
-  }
-  function drawFog(t,boat){
-    fx.save();fx.globalCompositeOperation='screen';fx.lineCap='round'
-    for(let i=0;i<2;i++){
-      fx.globalAlpha=(boat?.055:.028)*(1-i*.18);fx.strokeStyle=i===1?'#91d5c1':'#c4e0c6';fx.lineWidth=18-i*4
-      fx.beginPath();const y=height*(.58+i*.085)+Math.sin(t*.00027+i)*12;fx.moveTo(-30,y)
-      for(let x=0;x<=width+60;x+=80)fx.quadraticCurveTo(x+40,y+Math.sin(t*.00045+x*.009+i)*13,x+80,y+Math.sin(t*.00045+(x+80)*.009+i)*13)
-      fx.stroke()
-    }
-    fx.restore()
-  }
-  function drawWater(t,boat){
-    const base=height*(boat?.64:.79),rows=boat?16:6;fx.save();fx.globalCompositeOperation='screen';fx.lineCap='round'
-    for(let i=0;i<rows;i++){
-      const y=base+i*(height-base)/rows+Math.sin(t*.001+i)*2.4,span=(boat?25:16)+i*3.3,x=(width*(.08+((i*37.17)%82)/100)+Math.sin(t*.0007+i)*22)%width
-      fx.globalAlpha=(boat?.16:.06)*(1-i/rows);fx.strokeStyle=i%4===0?'#ffd786':'#9cddd0';fx.lineWidth=1+(i%4)*.32
-      fx.beginPath();fx.moveTo(x-span,y);fx.quadraticCurveTo(x,y+Math.sin(t*.0011+i)*2,x+span,y);fx.stroke()
-    }
-    fx.restore()
-  }
-  function drawRipple(t){
-    fx.save();fx.globalCompositeOperation='screen';for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.age+=.035;if(r.age>1){ripples.splice(i,1);continue}fx.globalAlpha=(1-r.age)*.34;fx.strokeStyle=r.warm?'#ffd88a':'#a9e1d2';fx.lineWidth=1.4;fx.beginPath();fx.ellipse(r.x*width,r.y*height,12+r.age*90,5+r.age*34,0,0,Math.PI*2);fx.stroke()}fx.restore()
-  }
-  function drawVignette(){
-    if(!vignette)return;fx.fillStyle=vignette;fx.fillRect(0,0,width,height)
-  }
-  function drawGrain(t){
-    fx.save();fx.globalAlpha=.022;fx.fillStyle='#fff';for(let i=0;i<36;i++){const x=(i*83+Math.floor(t/120)*17)%width,y=(i*47+Math.floor(t/150)*29)%height;fx.fillRect(x,y,1,1)}fx.restore()
-  }
-  function currentLocation(){
-    if(walk.classList.contains('boating'))return english()?'Han River · On the water':'韩江 · 泛舟'
-    const direction=document.getElementById('directions')?.textContent||''
-    if(direction.includes('·'))return direction.split('·').pop().trim()
-    return spot.querySelector('h2')?.textContent|| (english()?'Chaozhou Old Town':'潮州古城')
-  }
-  function stageText(){
-    if(!sceneStarted)return english()?'Lantern hour':'点灯时分'
-    const elapsed=(performance.now()-sceneStarted)/1000
-    if(elapsed<35)return english()?'Dusk settles':'暮色落下'
-    if(elapsed<110)return english()?'Lanterns are waking':'街灯初上'
-    if(elapsed<210)return english()?'The river darkens':'江面入夜'
-    return english()?'Deep night':'深夜'
-  }
-  function updateHud(){
-    const active=app.dataset.mode==='walk'||app.dataset.mode==='spot';hud.classList.toggle('show',active)
-    if(!active)return
-    kicker.textContent=english()?'A NIGHT ON THE HAN RIVER':'一夜韩江 · 沉浸漫游';locationText.textContent=currentLocation();timeText.textContent=stageText()+'  ·  '+(english()?'LOOK AROUND / TAKE YOUR TIME':'慢慢走，看看四周')
-  }
-  function pushEvent(){
-    if(app.dataset.mode!=='walk'||walk.classList.contains('talking'))return
-    const e=events[eventIndex++%events.length];const en=english();eventTitle.textContent=en?e.en:e.zh;eventSub.textContent=en?'A small moment in the old town':'古城里一件很小的事';eventBox.classList.remove('show');void eventBox.offsetWidth;eventBox.classList.add('show');clearTimeout(eventTimer);eventTimer=setTimeout(()=>eventBox.classList.remove('show'),5600)
-  }
-  function transition(){curtain.classList.remove('flash');void curtain.offsetWidth;curtain.classList.add('flash')}
-  function frame(t){
-    requestAnimationFrame(frame);const gap=t-last;if(reduced.matches||gap<38)return;const dt=Math.min(80,gap);last=t;const mode=app.dataset.mode
-    if((mode==='walk'||mode==='spot')&&gap>75)slowFrames=Math.min(20,slowFrames+1);else slowFrames=Math.max(0,slowFrames-0.35)
-    if(!safeMode&&slowFrames>=8){safeMode=true;fxCanvas.style.display='none';lantern.style.display='none';app.dataset.immersionPerformance='safe'}
-    if(safeMode){if(mode!==lastMode){lastMode=mode;transition();if(mode==='walk'){sceneStarted=t;nextEventAt=9}else if(mode!=='walk')sceneStarted=0;updateHud()}if((mode==='walk'||mode==='spot')&&t-lastHud>420){lastHud=t;updateHud()}return}
-    fx.clearRect(0,0,width,height)
-    if(mode!==lastMode){lastMode=mode;transition();if(mode==='walk'){sceneStarted=t;nextEventAt=9}else if(mode!=='walk')sceneStarted=0;updateHud()}
-    if(mode==='home')drawHome(t)
-    else if(mode==='walk'||mode==='spot'){const boat=mode==='walk'&&walk.classList.contains('boating');drawMotes(t,dt,boat?1.42:1,boat);drawWater(t,boat);drawRipple(t);drawVignette();if(Math.floor(t/120)%2===0)drawGrain(t);if(t-lastHud>260){lastHud=t;updateHud()}if(mode==='walk'&&!eventBox.classList.contains('show')&&sceneStarted&&t/1000-sceneStarted/1000>nextEventAt){pushEvent();nextEventAt+=24+seed(eventIndex*9)*24}}
-    if(mode==='walk'||mode==='spot'){lantern.style.left=(pointerX*100)+'%';lantern.style.top=(pointerY*100)+'%'}
-  }
-  window.addEventListener('resize',resize,{passive:true})
-  window.addEventListener('pointermove',e=>{if(app.dataset.mode==='walk'||app.dataset.mode==='spot'){pointerX=e.clientX/Math.max(1,innerWidth);pointerY=e.clientY/Math.max(1,innerHeight);lantern.style.left=(pointerX*100)+'%';lantern.style.top=(pointerY*100)+'%'}},{passive:true})
-  document.addEventListener('pointerdown',e=>{if(app.dataset.mode!=='walk'&&app.dataset.mode!=='spot')return;ripples.push({x:e.clientX/Math.max(1,innerWidth),y:e.clientY/Math.max(1,innerHeight),age:0,warm:e.clientY<innerHeight*.62});if(ripples.length>8)ripples.shift()},{passive:true})
-  const observer=new MutationObserver(()=>{updateHud()});observer.observe(app,{attributes:true,attributeFilter:['data-mode']});observer.observe(walk,{attributes:true,attributeFilter:['class']})
-  resize();app.dataset.immersion='v3';app.dataset.immersionLevel='deep';window.hanjiangImmersion={version:'v3',features:['cinematic-home','time-of-night','air-motes','fog-ribbons','water-reflection','lantern-cursor','context-events','touch-ripples','film-vignette','adaptive-safe-mode']};requestAnimationFrame(frame)
-})()
-</script>
 
+
+
+
+
+
+
+
+
+<script id="hanjiang-fast-loader">(()=>{const files=['cast-1.js','cast-2.js','cast-3.js','cast-4.js','sound.js','craft.js','neighbors.js','rubbing.js','shophouse.js','game-bundle.js','locale-ui.js','immersion.js'];let loaded=false,loading=false;const btn=document.querySelector('button[data-act="enter"]'),label=btn?.querySelector('span'),original=label?.textContent||'入城漫游';const add=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error(src));document.body.appendChild(s)});const load=async()=>{if(loaded||loading)return;loading=true;btn?.setAttribute('aria-busy','true');if(label)label.textContent='正在进入 · 加载场景';try{for(const f of files)await add(f);loaded=true;if(label)label.textContent=original;setTimeout(()=>btn?.click(),40)}catch(e){if(label)label.textContent='加载失败 · 请重试';console.error(e);loading=false}};btn?.addEventListener('click',e=>{if(!loaded){e.preventDefault();e.stopImmediatePropagation();load()}},true)})();</script>
 </body></html>

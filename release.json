@@ -1,4 +1,7 @@
 {
-  "build": "hanjiang-20261231-v73-4a4169926801",
-  "gameSha256": "4a416992680130485f046804adfb151c41d9fc7ea65355a8adda4437d1a8855e"
+  "build": "hanjiang-20270101-v74-bgm-fast",
+  "gameSha256": "4a416992680130485f046804adfb151c41d9fc7ea65355a8adda4437d1a8855e",
+  "format": "fast-first-screen",
+  "bgm": "game-bgm.wav",
+  "bgmSha256": "873bd11639d04316ad5fee7adfa886d8ec4bdf6026e832eb87b3fe7b58bf0b47"
 }

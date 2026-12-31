@@ -1,5 +1,5 @@
 const Music=(()=>{
- let ctx,bus,echo,noise,on=false,beat=0,place='river',next=0,last=0;
+ let ctx,bus,echo,noise,bgm,on=false,beat=0,place='river',next=0,last=0;
  const tune=[293.66,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
  const line=[3,5,6,null,5,4,3,null,2,null,1,2,3,null,null,null,4,5,4,3,1,2,0,null,1,null,3,null,null,null,null,null,6,5,6,7,8,null,7,6,5,null,4,3,4,null,null,null,3,4,5,6,4,null,3,2,1,null,0,null,null,null,null,null]
  // Three quiet layers under the melody. World-space emitters follow the direction of the camera.
@@ -81,7 +81,7 @@ const Music=(()=>{
  }
  function level(){
   if(!ctx)return
-  bus.gain.setTargetAtTime(on&&!document.hidden?.52:0,ctx.currentTime,.055)
+  bus.gain.setTargetAtTime(on&&!document.hidden?.18:0,ctx.currentTime,.055)
  }
  document.addEventListener('visibilitychange',()=>{
   if(!ctx)return
@@ -109,10 +109,10 @@ const Music=(()=>{
    for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1
    let wind=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain(),wave=ctx.createOscillator(),mod=ctx.createGain()
    wind.buffer=noise;wind.loop=true;filter.type="lowpass";filter.frequency.value=630;g.gain.value=.085;wave.frequency.value=.16;mod.gain.value=.047;wave.connect(mod);mod.connect(g.gain);wave.start();wind.connect(filter);filter.connect(g);g.connect(bus);wind.start()
-   zone('lowpass',381,.84,.83,.21);zone('bandpass',1181,1.51,1.07,1.67);zone('highpass',2131,.59,.79,2.1)
-   setInterval(score,125)
+   zone('lowpass',381,.84,.83,.21);zone('bandpass',1181,1.51,1.07,1.67);zone('highpass',2131,.59,.79,2.1);bgm=new Audio('game-bgm.wav');bgm.loop=true;bgm.preload='auto';bgm.volume=.28;bgm.playsInline=true
+   setInterval(soundscape,180)
   }
-  on=!!v;if(ctx){if(on){ctx.resume().catch(()=>{});next=ctx.currentTime+.1}
+  on=!!v;if(ctx){if(on){ctx.resume().catch(()=>{});next=ctx.currentTime+.1;bgm?.play().catch(()=>{})}else{bgm?.pause()}
   level()}
   return on
  }
